@@ -17,8 +17,43 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Test and build the backend
-        run: docker build --build-arg RUN_TESTS=true -t "starter-backend:$GITHUB_SHA" backend
+      - name: Restore Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven-repository
+          key: maven-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/Dockerfile') }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/Dockerfile') }}-
+      - name: Verify the backend and build its JAR
+        shell: bash
+        env:
+          MAVEN_REPOSITORY: ${{ runner.temp }}/maven-repository
+          MAVEN_CACHE_HIT: ${{ steps.maven-cache.outputs.cache-hit }}
+        run: |
+          mkdir -p "$MAVEN_REPOSITORY"
+          docker build --target maven -t starter-maven backend
+
+          # An exact cache was populated by a successful run of the full verify lifecycle.
+          maven_args=()
+          if [[ "$MAVEN_CACHE_HIT" == 'true' ]]; then
+            maven_args+=(--offline)
+          fi
+
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --env MAVEN_CONFIG=/tmp \
+            --mount "type=bind,source=$MAVEN_REPOSITORY,target=/maven-repository" \
+            --mount "type=bind,source=$PWD/backend,target=/app" --workdir /app \
+            starter-maven mvn -B -ntp -Duser.home=/tmp -Dmaven.repo.local=/maven-repository \
+            "${maven_args[@]}" verify
+      - name: Save Maven dependencies
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven-repository
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
+      - name: Package the verified backend JAR
+        run: docker build --build-context jar=./backend/target -t "starter-backend:$GITHUB_SHA" backend
       - name: Test and build the frontend
         run: docker build --build-arg RUN_TESTS=true -t "starter-frontend:$GITHUB_SHA" frontend
       - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0

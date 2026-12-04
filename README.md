@@ -48,6 +48,10 @@ Run these commands from the repository root. Use `npm` on Linux.
 
 Open **Actions → Build** after a push or PR update. **Quality Gate** runs unit tests and Spotless, builds the frontend and backend images, and runs Playwright over trusted HTTPS against them with PostgreSQL. A successful run uploads `starter-images-<SHA>`. [Workflow](.github/workflows/quality.yml)
 
+Maven verifies the backend once using the Maven and Java versions pinned in the Dockerfile. CI restores the Maven repository from GitHub Actions cache and saves it after a successful `verify`. An exact cache match runs offline. A partial or missing cache can download missing dependencies from Maven Central. CI packages the verified `app.jar` into the backend image.
+
+If a download fails with HTTP 429, wait for the registry's rate limit to clear and rerun the failed job on the same commit.
+
 ### Run a CI build
 
 Download the artifact from a successful push to `main` and extract `starter-images.tar` in a checkout of the same commit. Set up `.env` and the [localhost certificate](#local-https) as above. The archive contains Linux amd64 images. Run in PowerShell from the repository root.
