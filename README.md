@@ -50,5 +50,4 @@ Open the same local URL. Use a new terminal when you switch back to building fro
 ## Guides
 
 - [Local Kubernetes with Helm](helm/README.md)
-- [Detailed architecture guide in Russian](docs/repository-architecture.md)
 - [Codex skills](.agents/skills/) and [MIT license](LICENSE)
