@@ -51,7 +51,27 @@ services:
     build: ./frontend
     depends_on: [backend]
     ports:
-      - '127.0.0.1:${FRONTEND_PORT:-8081}:8080'
+      - '127.0.0.1:${FRONTEND_PORT:-8081}:8443'
+    # Mount TLS material at runtime to keep local keys out of the image.
+    volumes:
+      - type: bind
+        source: ./frontend/nginx/localhost-tls.conf
+        target: /etc/nginx/listeners/localhost-tls.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${STARTER_TLS_DIR:-./frontend/.tls}/localhost.pem
+        target: /etc/nginx/tls/localhost.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${STARTER_TLS_DIR:-./frontend/.tls}/localhost-key.pem
+        target: /etc/nginx/tls/localhost-key.pem
+        read_only: true
+        bind:
+          create_host_path: false
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

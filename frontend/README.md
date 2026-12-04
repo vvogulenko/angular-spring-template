@@ -6,14 +6,14 @@ Install Node.js **26.13.0** and npm **11.20.0**. Run the commands from the repos
 
 ## Run with live reload
 
-Start the [Compose stack](../README.md#start), then run these commands.
+Set up the [localhost certificate](../README.md#local-https), start the [Compose stack](../README.md#start), then run these commands.
 
 ```powershell
 npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend start
 ```
 
-Open [localhost:4200](http://localhost:4200/). The dev server forwards `/api` to the stack on port 8081. If you change `FRONTEND_PORT`, update the port in [proxy.conf.json](proxy.conf.json).
+Open [https://localhost:4200](https://localhost:4200/). The dev server forwards `/api` to the stack over HTTPS and uses Node's system CA trust. If you change `FRONTEND_PORT`, update the port in [proxy.conf.json](proxy.conf.json).
 
 ## Test and build
 

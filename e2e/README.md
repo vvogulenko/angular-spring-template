@@ -14,7 +14,7 @@ npm.cmd --prefix e2e test
 
 On Linux, add `-- --with-deps` to the browser installation command if Chromium needs system libraries.
 
-The default URL is `http://127.0.0.1:8081`. Set `E2E_BASE_URL` for a custom port or another deployment. For the Helm example, use port 8082.
+The default URL is `https://127.0.0.1:8081`. Install the [local CA](../README.md#local-https) so Chromium can verify the certificate. Set `E2E_BASE_URL` for a custom port or another deployment. The local Helm example uses HTTP on port 8082.
 
 ```powershell
 $env:E2E_BASE_URL = 'http://127.0.0.1:8082'

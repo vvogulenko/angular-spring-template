@@ -5,5 +5,5 @@ dist
 coverage
 .env
 .env.*
-# Keep key material from older checkouts outside the build context.
+# Keep local certificates and private keys outside the build context.
 **/.tls

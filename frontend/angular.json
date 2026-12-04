@@ -53,6 +53,11 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "ssl": true,
+            "sslCert": ".tls/localhost.pem",
+            "sslKey": ".tls/localhost-key.pem"
+          },
           "configurations": {
             "production": {
               "buildTarget": "angular-spring-starter:build:production"

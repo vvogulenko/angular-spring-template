@@ -20,7 +20,7 @@
     }
   },
   "scripts": {
-    "start": "ng serve",
+    "start": "node --use-system-ca ./node_modules/@angular/cli/bin/ng.js serve",
     "build": "ng build",
     "test": "ng test --watch=false"
   },

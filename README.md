@@ -9,15 +9,30 @@ Install Git and Docker with Compose. On Windows, use Docker Desktop with Linux c
 1. Create a repository with **Use this template** and clone it.
 2. Run `Copy-Item .env.example .env` from the repository root. On Linux, use `cp .env.example .env`.
 3. Give `STARTER_PROJECT_NAME` a unique value and set three distinct PostgreSQL passwords in `.env`.
-4. Start the stack.
+4. [Set up a localhost certificate](#local-https).
+5. Start the stack.
 
 ```powershell
 docker compose up --build -d --wait
 ```
 
-Open [localhost:8081](http://localhost:8081/). To use a different port, set `FRONTEND_PORT` in `.env`.
+Open [https://localhost:8081](https://localhost:8081/). To use a different port, set `FRONTEND_PORT` in `.env`.
 
 Use `docker compose logs -f backend` to see Spring logs. Stop the stack with `docker compose down` to keep the database.
+
+## Local HTTPS
+
+Install [mkcert](https://github.com/FiloSottile/mkcert#installation). From the repository root, run the following in PowerShell. Run `mkcert -install` once on the machine and generate the certificate for each checkout.
+
+```powershell
+mkcert -install
+New-Item -ItemType Directory -Force frontend/.tls | Out-Null
+mkcert -cert-file frontend/.tls/localhost.pem -key-file frontend/.tls/localhost-key.pem localhost 127.0.0.1 ::1
+```
+
+On Linux, use `mkdir -p frontend/.tls` in place of `New-Item`. If Nginx cannot read the key on a native Linux Docker host, install the `acl` package and run `setfacl -m u:101:r frontend/.tls/localhost-key.pem` to give the container user read access. When running Node or your browser inside WSL, set up trust for that environment.
+
+Angular and Nginx use the same two files. Keep the private key and the mkcert CA files on your machine. To renew the certificate, repeat the generation command, restart Angular, and run `docker compose up -d --no-deps --force-recreate frontend`.
 
 ## Run tests
 
@@ -31,11 +46,11 @@ Run these commands from the repository root. Use `npm` on Linux.
 
 ## CI
 
-Open **Actions → Build** after a push or PR update. **Quality Gate** runs unit tests and Spotless, builds the frontend and backend images, and runs Playwright against them with PostgreSQL. A successful run uploads `starter-images-<SHA>`. [Workflow](.github/workflows/quality.yml)
+Open **Actions → Build** after a push or PR update. **Quality Gate** runs unit tests and Spotless, builds the frontend and backend images, and runs Playwright over trusted HTTPS against them with PostgreSQL. A successful run uploads `starter-images-<SHA>`. [Workflow](.github/workflows/quality.yml)
 
 ### Run a CI build
 
-Download the artifact from a successful push to `main` and extract `starter-images.tar` in a checkout of the same commit. Set up `.env` as above. The archive contains Linux amd64 images. Run in PowerShell from the repository root.
+Download the artifact from a successful push to `main` and extract `starter-images.tar` in a checkout of the same commit. Set up `.env` and the [localhost certificate](#local-https) as above. The archive contains Linux amd64 images. Run in PowerShell from the repository root.
 
 ```powershell
 $sha = Read-Host 'SHA from the artifact name'
@@ -46,6 +61,20 @@ docker compose up --no-build -d --wait
 ```
 
 Open the same local URL. Use a new terminal when you switch back to building from source.
+
+## Deploy behind a public HTTPS proxy
+
+On a Docker host, reuse the two tested images with their original tags. Set server-specific PostgreSQL credentials and storage. If a proxy on the host handles the public domain and its certificate, create a `compose.server.yml` override like this.
+
+```yaml
+services:
+  frontend:
+    ports: !override
+      - '127.0.0.1:8081:8080'
+    volumes: !reset []
+```
+
+Run `docker compose -f compose.yml -f compose.server.yml up --no-build -d --wait` with the image variables set as above. Point the public proxy at `http://127.0.0.1:8081` and verify the page and API on the public HTTPS URL. Use [Compose 2.24.4 or newer](https://docs.docker.com/reference/compose-file/merge/#replace-value) for the override.
 
 ## Guides
 

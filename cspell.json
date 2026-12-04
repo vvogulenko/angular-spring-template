@@ -5,8 +5,11 @@
   "ignorePaths": ["**/package-lock.json"],
   "words": [
     "3rdpartylicenses",
+    "addext",
     "allopen",
     "automount",
+    "certutil",
+    "chgrp",
     "configmap",
     "dbname",
     "diffplug",
@@ -19,13 +22,21 @@
     "isready",
     "javac",
     "junit",
+    "keyout",
     "ktlint",
     "kubeconfig",
+    "libnss",
+    "mktemp",
+    "newkey",
+    "nindent",
     "nocreatedb",
     "nocreaterole",
+    "noenc",
     "noinherit",
     "nosniff",
     "nosuperuser",
+    "nssdb",
+    "pathlen",
     "pgpassword",
     "psql",
     "resolv",
@@ -44,5 +55,29 @@
     "webp",
     "werror",
     "xlint"
+  ],
+  "overrides": [
+    {
+      "filename": [".agents/skills/**/*.md", "cspell.json"],
+      "words": [
+        "backpressure",
+        "devserver",
+        "flexbox",
+        "GSAP",
+        "Katalon",
+        "keepalive",
+        "multicasting",
+        "navigations",
+        "pirojok",
+        "postcssrc",
+        "preconnecting",
+        "prerender",
+        "prerendering",
+        "rgba",
+        "suffixless",
+        "wdio",
+        "XSSI"
+      ]
+    }
   ]
 }
