@@ -1,0 +1,55 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Keep the name used by existing branch rules.
+    name: Quality Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Test and build the backend
+        run: docker build --build-arg RUN_TESTS=true -t "starter-backend:$GITHUB_SHA" backend
+      - name: Test and build the frontend
+        run: docker build --build-arg RUN_TESTS=true -t "starter-frontend:$GITHUB_SHA" frontend
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install Playwright and Chromium
+        run: |
+          npm --prefix e2e ci
+          npm --prefix e2e run typecheck
+          npm --prefix e2e run install:browsers -- --with-deps --only-shell
+      - name: Run Playwright against the built images
+        env:
+          COMPOSE_DISABLE_ENV_FILE: '1'
+          STARTER_PROJECT_NAME: starter-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          STARTER_BACKEND_IMAGE: starter-backend:${{ github.sha }}
+          STARTER_FRONTEND_IMAGE: starter-frontend:${{ github.sha }}
+        run: |
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          POSTGRES_APP_PASSWORD="$(openssl rand -hex 24)"
+          POSTGRES_MIGRATION_PASSWORD="$(openssl rand -hex 24)"
+          export POSTGRES_PASSWORD POSTGRES_APP_PASSWORD POSTGRES_MIGRATION_PASSWORD
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --no-build -d --wait
+          npm --prefix e2e test -- --reporter=github,list
+      - name: Save the Docker images
+        run: |
+          docker image save -o starter-images.tar "starter-backend:$GITHUB_SHA" "starter-frontend:$GITHUB_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: starter-images-${{ github.sha }}
+          path: starter-images.tar
+          if-no-files-found: error
